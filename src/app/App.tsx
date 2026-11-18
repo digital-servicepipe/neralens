@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { Bot, CircleHelp, Factory, FileText, FolderTree, LayoutGrid, SlidersHorizontal, Upload } from 'lucide-react';
 import { emptyFilters, normalizeFilters, type AnalysisMode, type FiltersState, type ImportedFileMeta, type IndustryRow, type LogRow, type PersistedState, type TextFilePayload } from '../shared/types/domain';
 import { clearPersistedState, loadPersistedState, savePersistedState } from '../shared/lib/storage';
@@ -8,7 +8,7 @@ import { formatNumber, pluralFiles } from '../shared/lib/format';
 import { readUrlState, writeUrlState } from '../entities/filter/urlState';
 import { useAnalytics } from '../features/analytics/useAnalytics';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { AuthGate } from './AuthGate';
+import { ProcessingIndicator } from '../shared/ui/ProcessingIndicator';
 import { totalIndustryTraffic } from '../features/analytics/industrySelectors';
 import { emptyIndustryFilters, type IndustryFiltersState } from '../features/dashboard/industry/IndustryDashboard';
 
@@ -69,6 +69,7 @@ export function App() {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [isParsing, setParsing] = useState(false);
+  const [isModePending, startModeTransition] = useTransition();
   const [filters, setFilters] = useState<FiltersState>(() => normalizeFilters(readUrlState().filters));
   const [industryFilters, setIndustryFilters] = useState<IndustryFiltersState>(emptyIndustryFilters);
   const [activeScreen, setActiveScreen] = useState<Screen>(() => {
@@ -80,6 +81,7 @@ export function App() {
 
   const logInputRef = useRef<HTMLInputElement | null>(null);
   const industryInputRef = useRef<HTMLInputElement | null>(null);
+  const skipInitialSaveRef = useRef(true);
 
   useEffect(() => {
     loadPersistedState()
@@ -115,14 +117,20 @@ export function App() {
 
   useEffect(() => {
     if (!isReady) return;
+    // Первый прогон после loadPersistedState перезаписывал бы только что прочитанные данные.
+    if (skipInitialSaveRef.current) {
+      skipInitialSaveRef.current = false;
+      return;
+    }
     void savePersistedState({ version: 5, analysisMode, rows, industryRows, files, sitemapFiles, robotsTxt, servicepipeLogs });
   }, [analysisMode, files, industryRows, isReady, robotsTxt, rows, servicepipeLogs, sitemapFiles]);
 
   useEffect(() => {
+    if (!isReady) return;
     if (analysisMode === 'industry' && (activeScreen === 'pages' || activeScreen === 'sitemap')) setActiveScreen('overview');
     if (analysisMode === 'logs' && activeScreen === 'industries') setActiveScreen('overview');
     if (analysisMode === 'logs' && activeScreen === 'sitemap' && !servicepipeLogs) setActiveScreen('pages');
-  }, [activeScreen, analysisMode, servicepipeLogs]);
+  }, [activeScreen, analysisMode, isReady, servicepipeLogs]);
 
   const deferredFilters = useDeferredValue(filters);
   const analyticsPending = deferredFilters !== filters;
@@ -232,16 +240,17 @@ export function App() {
       onClearLogs={() => void resetAll()}
       onServicepipeLogsChange={setServicepipeLogs}
       onAnalysisModeChange={(mode) => {
-        setAnalysisMode(mode);
-        setActiveScreen('overview');
-        setFilters(emptyFilters);
+        startModeTransition(() => {
+          setAnalysisMode(mode);
+          setActiveScreen('overview');
+          setFilters(emptyFilters);
+        });
       }}
     />
   );
   const content = activeScreen === 'settings' || activeScreen === 'help' || hasProjectData ? dashboardContent : (
     <EmptyImportScreen
       error={error}
-      isParsing={isParsing}
       onLogFiles={(incoming) => void handleLogFiles(incoming)}
       onIndustryFiles={(incoming) => void handleIndustryFiles(incoming)}
       onPickLogs={() => pickFilesForMode('logs')}
@@ -251,8 +260,7 @@ export function App() {
   const currentScreenMeta = analysisMode === 'industry' ? industryScreenMeta[activeScreen] : screenMeta[activeScreen];
 
   return (
-    <AuthGate>
-      <div className="app-shell">
+    <div className="app-shell">
       {controls}
       <aside className="sidebar">
         <div className="brand">
@@ -281,18 +289,21 @@ export function App() {
         </header>
         {error && <div className="panel mb-3 p-3 text-sm text-danger">{error}</div>}
         {note && !error && <div className="panel mb-3 p-3 text-sm text-ink">{note}</div>}
-        {isParsing && <div className="panel mb-3 p-3 text-sm font-bold text-aqua">Обработка...</div>}
         {content}
       </main>
-      </div>
-    </AuthGate>
+      {(isParsing || isModePending) && (
+        <div className="processing-overlay" role="status" aria-live="polite">
+          <ProcessingIndicator />
+        </div>
+      )}
+    </div>
   );
 }
 
 function LoadingScreen() {
   return (
     <main className="loading-screen" aria-live="polite" aria-label="Загрузка NeraLens">
-      <span className="loading-spinner" aria-hidden="true" />
+      <ProcessingIndicator />
     </main>
   );
 }
@@ -310,14 +321,12 @@ function NeraLensLogo() {
 
 function EmptyImportScreen({
   error,
-  isParsing,
   onLogFiles,
   onIndustryFiles,
   onPickLogs,
   onPickIndustry,
 }: {
   error: string;
-  isParsing: boolean;
   onLogFiles: (files: FileList | File[]) => void;
   onIndustryFiles: (files: FileList | File[]) => void;
   onPickLogs: () => void;
@@ -350,7 +359,6 @@ function EmptyImportScreen({
           onPick={onPickIndustry}
         />
       </div>
-      {isParsing && <p className="mt-3 text-sm font-bold text-aqua">Обработка...</p>}
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
     </section>
   );

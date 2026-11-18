@@ -54,8 +54,8 @@ function serializeSvg(svg: SVGSVGElement) {
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('width', String(svg.clientWidth || svg.getBoundingClientRect().width));
   clone.setAttribute('height', String(svg.clientHeight || svg.getBoundingClientRect().height));
-  clone.style.setProperty('--fk-muted', rootStyles.getPropertyValue('--fk-muted').trim() || '#8e918f');
-  clone.style.setProperty('--fk-text', rootStyles.getPropertyValue('--fk-text').trim() || '#e3e3e3');
+  clone.style.setProperty('--fk-muted', rootStyles.getPropertyValue('--fk-muted').trim() || '#8e8e8e');
+  clone.style.setProperty('--fk-text', rootStyles.getPropertyValue('--fk-text').trim() || '#f5f5f5');
 
   return new XMLSerializer().serializeToString(clone);
 }
@@ -76,7 +76,7 @@ function exportSvgAsPng(serializedSvg: string, sourceSvg: SVGSVGElement, fileNam
       URL.revokeObjectURL(svgUrl);
       return;
     }
-    context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fk-card').trim() || '#1e1f20';
+    context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fk-card').trim() || '#0f0f0f';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';

@@ -742,7 +742,7 @@ function DonutPanel({
                 startAngle={90}
                 endAngle={-270}
                 paddingAngle={0}
-                stroke="#1f2022"
+                stroke="#0f0f0f"
                 strokeWidth={2}
                 isAnimationActive={false}
               >
@@ -810,7 +810,7 @@ function TrafficShareDonutPanel({
                 outerRadius={72}
                 startAngle={90}
                 endAngle={-270}
-                stroke="#1f2022"
+                stroke="#0f0f0f"
                 strokeWidth={2}
                 fill={wholeColor}
                 isAnimationActive={false}
@@ -825,7 +825,7 @@ function TrafficShareDonutPanel({
                 outerRadius={72}
                 startAngle={90}
                 endAngle={-270}
-                stroke="#1f2022"
+                stroke="#0f0f0f"
                 strokeWidth={2}
                 isAnimationActive={false}
               >

@@ -7,20 +7,24 @@ import { PagesTable } from './tables/PagesTable';
 import { SettingsPage } from '../settings/SettingsPage';
 import { IndustryDashboard, type IndustryFiltersState } from './industry/IndustryDashboard';
 import { IndustryReportPage } from './industry/IndustryReportPage';
+import { AttacksPage } from './attacks/AttacksPage';
 import { IndustryHelpPage } from '../help/IndustryHelpPage';
 import { SiteMapBoard } from '../sitemap-board/SiteMapBoard';
-import type { AnalysisMode, FiltersState, ImportedFileMeta, IndustryRow, LogRow, TextFilePayload } from '../../shared/types/domain';
+import type { AnalysisMode, AttackCountryRow, AttackIndustryStat, AttackRow, FiltersState, ImportedFileMeta, IndustryRow, LogRow, TextFilePayload } from '../../shared/types/domain';
 import type { useAnalytics } from '../analytics/useAnalytics';
 import { buildPageTitleCatalog } from '../../shared/lib/pageTitles';
 
 type Analytics = ReturnType<typeof useAnalytics>;
-type Screen = 'overview' | 'pages' | 'sitemap' | 'industries' | 'help' | 'settings';
+type Screen = 'overview' | 'pages' | 'sitemap' | 'industries' | 'attacks' | 'help' | 'settings';
 
 interface DashboardPageProps {
   screen: Screen;
   analysisMode: AnalysisMode;
   rows: LogRow[];
   industryRows: IndustryRow[];
+  attackRows: AttackRow[];
+  attackIndustryStats: AttackIndustryStat[];
+  attackCountries: AttackCountryRow[];
   files: ImportedFileMeta[];
   sitemapFiles: TextFilePayload[];
   robotsTxt: string;
@@ -36,6 +40,7 @@ interface DashboardPageProps {
   onPathSelect: (path: string) => void;
   onAddLogs: () => void;
   onAddIndustry: () => void;
+  onAddAttacks: () => void;
   onClearLogs: () => void;
   onServicepipeLogsChange: (value: boolean) => void;
   onAnalysisModeChange: (value: AnalysisMode) => void;
@@ -59,6 +64,8 @@ export function DashboardPage(props: DashboardPageProps) {
         servicepipeLogs={props.servicepipeLogs}
         onAddLogs={props.onAddLogs}
         onAddIndustry={props.onAddIndustry}
+        attackRows={props.attackRows}
+        onAddAttacks={props.onAddAttacks}
         onClearLogs={props.onClearLogs}
         onServicepipeLogsChange={props.onServicepipeLogsChange}
         onAnalysisModeChange={props.onAnalysisModeChange}
@@ -67,6 +74,7 @@ export function DashboardPage(props: DashboardPageProps) {
   }
 
   if (props.analysisMode === 'industry') {
+    if (props.screen === 'attacks') return <AttacksPage rows={props.attackRows} industryStats={props.attackIndustryStats} countries={props.attackCountries} onAdd={props.onAddAttacks} />;
     if (props.screen === 'industries') return <IndustryReportPage rows={props.industryRows} />;
     return <IndustryDashboard rows={props.industryRows} filters={props.industryFilters} onFiltersChange={props.onIndustryFiltersChange} />;
   }

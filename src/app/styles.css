@@ -471,7 +471,7 @@ input:focus-visible {
 
 .empty-import-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--ui-space-4);
 }
 
@@ -4399,6 +4399,16 @@ body {
 .industry-dashboard .industry-sort-button.active .industry-sort-icon {
   background: color-mix(in srgb, var(--fk-accent) 14%, transparent);
   color: var(--ui-color-accent);
+}
+
+.attacks-dashboard .industry-table {
+  min-width: 1380px;
+}
+
+@media (min-width: 1181px) {
+  .attacks-dashboard .attacks-hour-chart {
+    grid-column: span 2;
+  }
 }
 
 .industry-column-tooltip {

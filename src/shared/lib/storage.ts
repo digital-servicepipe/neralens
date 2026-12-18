@@ -3,7 +3,7 @@ import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import { compactLogRows } from './compactRows';
 import { parseLogDate } from './logDate';
 import { normalizePath } from './url';
-import type { AnalysisMode, IndustryRow, LogRow, PersistedState } from '../types/domain';
+import type { AnalysisMode, AttackRow, ImportedFileKind, IndustryRow, LogRow, PersistedState } from '../types/domain';
 
 const dbName = 'ai-analytics-dashboard';
 const storeName = 'state';
@@ -16,6 +16,9 @@ const emptyState: PersistedState = {
   analysisMode: 'logs',
   rows: [],
   industryRows: [],
+  attackRows: [],
+  attackIndustryStats: [],
+  attackCountries: [],
   files: [],
   sitemapFiles: [],
   robotsTxt: '',
@@ -24,6 +27,10 @@ const emptyState: PersistedState = {
 
 function isAnalysisMode(value: unknown): value is AnalysisMode {
   return value === 'logs' || value === 'industry';
+}
+
+function isFileKind(value: unknown): value is ImportedFileKind {
+  return isAnalysisMode(value) || value === 'attacks';
 }
 
 async function db() {
@@ -53,7 +60,10 @@ function normalizePersistedState(value: Partial<PersistedState> | null | undefin
       };
     })),
     industryRows: compactIndustryRows(Array.isArray(value.industryRows) ? value.industryRows : []),
-    files: Array.isArray(value.files) ? value.files.map((file: any) => ({ ...file, kind: isAnalysisMode(file?.kind) ? file.kind : 'logs' })) : [],
+    attackRows: Array.isArray(value.attackRows) ? value.attackRows.filter(isAttackRow) : [],
+    attackIndustryStats: Array.isArray(value.attackIndustryStats) ? value.attackIndustryStats.filter((item) => item && typeof item.industry === 'string') : [],
+    attackCountries: Array.isArray(value.attackCountries) ? value.attackCountries.filter((item) => item && typeof item.countryCode === 'string') : [],
+    files: Array.isArray(value.files) ? value.files.map((file: any) => ({ ...file, kind: isFileKind(file?.kind) ? file.kind : 'logs' })) : [],
     sitemapFiles: Array.isArray(value.sitemapFiles) ? value.sitemapFiles : [],
     robotsTxt: typeof value.robotsTxt === 'string' ? value.robotsTxt : '',
     servicepipeLogs: typeof value.servicepipeLogs === 'boolean' ? value.servicepipeLogs : true,
@@ -62,6 +72,10 @@ function normalizePersistedState(value: Partial<PersistedState> | null | undefin
 
 function compactIndustryRows(rows: IndustryRow[]): IndustryRow[] {
   return rows.filter((row) => row && typeof row.industry === 'string');
+}
+
+function isAttackRow(row: AttackRow): boolean {
+  return Boolean(row) && typeof row.industry === 'string' && typeof row.startUtc === 'string' && typeof row.date === 'string';
 }
 
 function loadFallbackState(): PersistedState {

@@ -1,24 +1,26 @@
-import { Bot, Database, Factory, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
+import { Bot, Database, Factory, ShieldAlert, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { totalRequestCount } from '../analytics/selectors';
 import { totalIndustryTraffic } from '../analytics/industrySelectors';
-import { formatNumber } from '../../shared/lib/format';
-import type { AnalysisMode, ImportedFileMeta, IndustryRow, LogRow } from '../../shared/types/domain';
+import { formatCompactNumber, formatNumber, pluralAttacks } from '../../shared/lib/format';
+import type { AnalysisMode, AttackRow, ImportedFileMeta, IndustryRow, LogRow } from '../../shared/types/domain';
 
 interface SettingsPageProps {
   analysisMode: AnalysisMode;
   rows: LogRow[];
   industryRows: IndustryRow[];
+  attackRows: AttackRow[];
   files: ImportedFileMeta[];
   servicepipeLogs: boolean;
   onAddLogs: () => void;
   onAddIndustry: () => void;
+  onAddAttacks: () => void;
   onClearLogs: () => void;
   onServicepipeLogsChange: (value: boolean) => void;
   onAnalysisModeChange: (value: AnalysisMode) => void;
 }
 
-export function SettingsPage({ analysisMode, rows, industryRows, files, servicepipeLogs, onAddLogs, onAddIndustry, onClearLogs, onServicepipeLogsChange, onAnalysisModeChange }: SettingsPageProps) {
+export function SettingsPage({ analysisMode, rows, industryRows, attackRows, files, servicepipeLogs, onAddLogs, onAddIndustry, onAddAttacks, onClearLogs, onServicepipeLogsChange, onAnalysisModeChange }: SettingsPageProps) {
   const dates = rows.map((row) => row.date).filter((date) => date !== 'Unknown').sort();
   const industryDates = industryRows.map((row) => row.date).filter((date) => date !== 'Unknown').sort();
   const period = dates.length ? `${formatDate(dates[0])} - ${formatDate(dates.at(-1) ?? dates[0])}` : 'Не определён';
@@ -29,6 +31,10 @@ export function SettingsPage({ analysisMode, rows, industryRows, files, servicep
   const totalIndustryRequests = totalIndustryTraffic(industryRows);
   const logFiles = useMemo(() => files.filter((file) => file.kind === 'logs'), [files]);
   const industryFiles = useMemo(() => files.filter((file) => file.kind === 'industry'), [files]);
+  const attackFiles = useMemo(() => files.filter((file) => file.kind === 'attacks'), [files]);
+  const attackDates = attackRows.map((row) => row.date).sort();
+  const attackPeriod = attackDates.length ? `${formatDate(attackDates[0])} - ${formatDate(attackDates.at(-1) ?? attackDates[0])}` : 'Не определён';
+  const totalBlocked = attackRows.reduce((sum, row) => sum + row.blockedInAttack, 0);
   return (
     <div className="settings-page">
       <section className="panel settings-hero">
@@ -99,6 +105,18 @@ export function SettingsPage({ analysisMode, rows, industryRows, files, servicep
             emptyText="Отраслевой файл ещё не загружен."
             actionLabel={industryFiles.length ? 'Заменить CSV/TSV' : 'Загрузить CSV/TSV'}
             onUpload={onAddIndustry}
+          />
+          <DataSourceCard
+            icon={<ShieldAlert className="h-5 w-5" />}
+            title="Атаки"
+            description="Для отчёта по отдельным атакам: длительность, пик блокировок и охват."
+            files={attackFiles}
+            statLabel="Заблокировано"
+            statValue={formatCompactNumber(totalBlocked)}
+            period={attackPeriod}
+            emptyText="Файл с атаками ещё не загружен."
+            actionLabel={attackFiles.length ? 'Заменить XLSX/CSV' : 'Загрузить XLSX/CSV'}
+            onUpload={onAddAttacks}
           />
         </div>
       </section>
@@ -179,7 +197,7 @@ function DataSourceCard({
         {files.length ? files.map((file) => (
           <div className="settings-file-row" key={file.id}>
             <strong>{file.name}</strong>
-            <span>{formatNumber(file.rowCount)} строк</span>
+            <span>{formatNumber(file.rowCount)} {file.kind === 'attacks' ? pluralAttacks(file.rowCount) : 'строк'}</span>
           </div>
         )) : <p className="settings-empty">{emptyText}</p>}
       </div>

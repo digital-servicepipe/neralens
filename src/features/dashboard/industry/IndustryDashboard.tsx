@@ -32,7 +32,7 @@ const grid = 'rgba(255,255,255,.08)';
 const chartBarCursor = { fill: 'rgba(255,255,255,.075)' };
 const chartLineCursor = { stroke: 'rgba(255,255,255,.18)', strokeWidth: 1 };
 
-const brandColors = {
+export const brandColors = {
   turquoise: '#01cdcb',
   turquoiseSoft: '#6AF0EF',
   turquoisePale: '#ADFBFA',
@@ -984,7 +984,7 @@ function ThreatTrafficBar({ data, className }: { data: ThreatTrafficDatum[]; cla
   );
 }
 
-function SingleLineYAxisTick({ x, y, payload }: any) {
+export function SingleLineYAxisTick({ x, y, payload }: any) {
   const label = String(payload?.value ?? '');
   return (
     <text x={x} y={y} dy={4} fill="var(--fk-muted)" fontSize={12} textAnchor="end">
@@ -1204,13 +1204,13 @@ export function IndustryTable({ summaries, totalSummary, totalRows = [] }: { sum
   );
 }
 
-function IndustryColumnHeader({
+export function IndustryColumnHeader({
   column,
   sort,
   onSort,
 }: {
-  column: (typeof industryTableColumns)[number];
-  sort: IndustrySort;
+  column: { key: string; label: string; description: string; sourceKey: string };
+  sort: { key: string; direction: 'asc' | 'desc' } | null;
   onSort: () => void;
 }) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);

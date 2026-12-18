@@ -50,3 +50,29 @@ export function pluralIndustries(count: number): string {
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'отрасли';
   return 'отраслей';
 }
+
+export function pluralAttacks(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'атака';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'атаки';
+  return 'атак';
+}
+
+export function pluralCompanies(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'компания';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'компании';
+  return 'компаний';
+}
+
+export function formatDurationMinutes(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0 мин';
+  const rounded = Math.round(value);
+  if (rounded < 1) return 'меньше минуты';
+  if (rounded < 60) return `${formatNumber(rounded)} мин`;
+  const hours = Math.floor(rounded / 60);
+  const minutes = rounded % 60;
+  return minutes ? `${formatNumber(hours)} ч ${minutes} мин` : `${formatNumber(hours)} ч`;
+}

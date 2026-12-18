@@ -6,6 +6,7 @@ export type AgentGroup =
 
 export type PageType = 'technical' | 'service' | 'file' | 'other';
 export type AnalysisMode = 'logs' | 'industry';
+export type ImportedFileKind = AnalysisMode | 'attacks';
 
 export interface LogRow {
   sid?: string;
@@ -35,7 +36,7 @@ export interface LogRow {
 
 export interface ImportedFileMeta {
   id: string;
-  kind: AnalysisMode;
+  kind: ImportedFileKind;
   name: string;
   rowCount: number;
   uploadedAt: string;
@@ -63,6 +64,40 @@ export interface IndustryRow {
   scanerPercent: number;
   paymentsCrackPercent: number;
   smsPushBomberPercent: number;
+}
+
+export interface AttackRow {
+  clientName: string;
+  industry: string;
+  hashedSid: string;
+  startUtc: string;
+  endUtc: string;
+  date: string;
+  hour: number;
+  durationMinutes: number;
+  peakBlockedPerMinute: number;
+  blockedInAttack: number;
+  uniqueIps: number;
+  uniqueCountries: number;
+  uniqueSubnets: number;
+  attacksInPeriod: number;
+}
+
+export interface AttackIndustryStat {
+  industry: string;
+  uniqClients: number;
+  totalAttacks: number;
+  avgDurationMinutes: number;
+  avgAttackVolume: number;
+  largestAttackVolume: number;
+  avgUniqueIps: number;
+  avgUniqueCountries: number;
+  avgUniqueSubnets: number;
+}
+
+export interface AttackCountryRow {
+  countryCode: string;
+  totalBlocked: number;
 }
 
 export interface TextFilePayload {
@@ -96,6 +131,12 @@ export interface ParsedIndustryResult {
   detectedColumns: string[];
 }
 
+export interface ParsedAttackResult {
+  rows: AttackRow[];
+  rowCount: number;
+  detectedColumns: string[];
+}
+
 export interface SitemapUrl {
   url: string;
   path: string;
@@ -118,6 +159,9 @@ export interface PersistedState {
   analysisMode: AnalysisMode;
   rows: LogRow[];
   industryRows: IndustryRow[];
+  attackRows: AttackRow[];
+  attackIndustryStats: AttackIndustryStat[];
+  attackCountries: AttackCountryRow[];
   files: ImportedFileMeta[];
   sitemapFiles: TextFilePayload[];
   robotsTxt: string;

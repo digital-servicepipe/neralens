@@ -105,12 +105,15 @@ function toIndustryRow(record: CsvRecord): IndustryRow {
 }
 
 function validate(fields: string[], records: CsvRecord[]): void {
-  const canonicalFields = fields.map((field) => columnAliases[normalizeColumnName(field)] ?? normalizeColumnName(field));
+  const canonicalFields: string[] = fields.map((field) => columnAliases[normalizeColumnName(field)] ?? normalizeColumnName(field));
   const missing = requiredColumns.filter((column) => !canonicalFields.includes(column));
   if (!canonicalFields.length || !records.length) {
     throw new Error('Файл пустой или в нём нет строк с отраслевыми данными.');
   }
   if (missing.length) {
+    if (canonicalFields.includes('hashed_sid') && canonicalFields.includes('start_utc')) {
+      throw new Error('Это файл с атаками, а не отраслевой отчёт. Загрузите его в разделе «Атаки».');
+    }
     const sourceNames = missing.map((column) => Object.entries(columnAliases).find(([, key]) => key === column)?.[0] ?? column);
     throw new Error(`Файл загружен, но структура не подходит для достоверной отраслевой аналитики. Не хватает колонок: ${sourceNames.join(', ')}.`);
   }
